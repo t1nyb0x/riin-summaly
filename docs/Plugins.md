@@ -157,24 +157,16 @@ interface SummalyPlugin {
 
 実装: [src/plugins/twitter.ts](../src/plugins/twitter.ts)
 
-> ⚠ **第三者サービスを利用するプラグイン**: 投稿 ID とサーバの IP が FxTwitter / vxTwitter に渡る。避けたい場合は `allowedPlugins` から `twitter` を除外する（汎用パスで処理される）。
-
 | 項目 | 内容 |
 |:--|:--|
 | マッチ | `(twitter\|x).com/<user>/status/<id>` のみ（プロフィール / リスト等は対象外） |
-| 取得方法 | 次の順に試し、失敗したら次へ進む。1. `https://api.fxtwitter.com/status/<id>`、2. `https://api.vxtwitter.com/i/status/<id>`、3. X 本体の OGP（`Twitterbot/1.0` UA 固定） |
-| タイムアウト | 1 経路あたり最大 5 秒（`responseTimeout` / `operationTimeout` がより短ければそちら） |
-| 投稿の照合 | 返ってきた投稿 ID が要求と違う場合は採用しない |
-| title | `<表示名> on X`。X 本体の経路では `og:title` をそのまま使う（`lang` に応じた表記になる） |
-| description | 投稿本文（300 字で切る） |
-| thumbnail | 動画のサムネイル → 先頭の画像 → アバターの優先順位 |
-| medias | 投稿の全画像（動画は含まない） |
+| 取得方法 | `scpaping` に `pinnedUserAgent: 'Twitterbot/1.0'` を渡す。X は `SummalyBot` UA には OGP を返さない |
+| 抽出フィールド | `parseGeneral` 経由（OG / Twitter Card 標準）。`title` は `lang` に応じた表記になる |
+| thumbnail | 投稿の画像。複数画像の投稿は X が合成した 1 枚、画像なしの投稿はアバター |
+| sensitive | X が付ける `<meta name="rating" content="adult">` で判定。このとき画像はアバターに、メディア付き投稿の本文は年齢制限の案内文に、X 側で差し替えられる |
 | player | **常に null**。Misskey 側に「ポストを展開する」機能があり、iframe player を返すと表示が二重化するため |
-| sitename | 固定値 `'X'` |
-| sensitive | `possibly_sensitive`。X 本体の経路では判定できないため `false` を返し、代わりに **投稿の画像を出さない**（アバターのみ） |
-| エラー | 全経路が失敗したら X 本体のエラーを投げる（存在しない投稿は 404） |
-| 固定値 | `icon: 'https://abs.twimg.com/favicons/twitter.3.ico'` |
-| ヘルパ export | `parseFx(id, json)` / `parseVx(id, json)`: `Post \| null`、`parseXPage(id, $): Summary \| null`、`buildSummary(post): Summary` |
+| 固定値 | `icon: 'https://abs.twimg.com/favicons/twitter.3.ico'`、`sitename: 'X'` |
+| エラー | 存在しない投稿は X が 404 を返し、そのままエラーになる |
 
 ### dlsite
 
