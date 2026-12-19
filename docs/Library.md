@@ -55,10 +55,10 @@ console.log(summary);
     "https://pbs.twimg.com/media/img3.jpg"
   ],
   "player": {
-    "url": "https://platform.twitter.com/embed/Tweet.html?id=...",
-    "width": 550,
-    "height": 600,
-    "allow": ["autoplay", "clipboard-write", "encrypted-media", "picture-in-picture", "web-share", "fullscreen"]
+    "url": null,
+    "width": null,
+    "height": null,
+    "allow": []
   },
   "sitename": "X",
   "sensitive": false,
