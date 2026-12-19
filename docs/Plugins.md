@@ -157,21 +157,24 @@ interface SummalyPlugin {
 
 実装: [src/plugins/twitter.ts](../src/plugins/twitter.ts)
 
-> ⚠ **メンテナンス要注意プラグイン**: X 内部 CDN (`cdn.syndication.twimg.com`、公開 API ではない) と公式 widget の token 算出ロジックを逆算して利用しているため、**X 側仕様変更で予告なく壊れる**。動作不要なら `allowedPlugins` から `twitter` を除外してください。元実装は mei23 fork ([worktrees/mei-summaly/src/plugins/twitter.ts](../worktrees/mei-summaly/src/plugins/twitter.ts))。
+> ⚠ **第三者サービスを利用するプラグイン**: 投稿 ID とサーバの IP が FxTwitter / vxTwitter に渡る。避けたい場合は `allowedPlugins` から `twitter` を除外する（汎用パスで処理される）。
 
 | 項目 | 内容 |
 |:--|:--|
 | マッチ | `(twitter\|x).com/<user>/status/<id>` のみ（プロフィール / リスト等は対象外） |
-| 取得方法 | `https://cdn.syndication.twimg.com/tweet-result?id=<id>&token=<token>&lang=en` を `getJson` で取得（referer に `https://platform.twitter.com/embed/index.html` を指定して anti-abuse 通過率を上げる） |
-| token 算出 | `(Number(id) / 1e15) * Math.PI` を 36 進数化し `0` と `.` を除去（公式 widget の minified JS を逆算した黒魔術） |
-| description | `text` から `entities.media[0].indices[0]` で本文末尾の t.co 短縮 URL を切り落とす |
-| thumbnail | `video.poster` → `photos[0].url` → `user.profile_image_url_https`（`_normal.` を除去してオリジナル）の優先順位 |
-| medias | `photos[*].url` を全て返す（複数画像ツイートの全画像表示用） |
-| player | **常に null**。Misskey 側に「ポストを展開する」機能があり、summaly が iframe player を返すと表示が二重化するため返さない（mei23 オリジナル準拠） |
+| 取得方法 | 次の順に試し、失敗したら次へ進む。1. `https://api.fxtwitter.com/status/<id>`、2. `https://api.vxtwitter.com/i/status/<id>`、3. X 本体の OGP（`Twitterbot/1.0` UA 固定） |
+| タイムアウト | 1 経路あたり最大 5 秒（`responseTimeout` / `operationTimeout` がより短ければそちら） |
+| 投稿の照合 | 返ってきた投稿 ID が要求と違う場合は採用しない |
+| title | `<表示名> on X`。X 本体の経路では `og:title` をそのまま使う（`lang` に応じた表記になる） |
+| description | 投稿本文（300 字で切る） |
+| thumbnail | 動画のサムネイル → 先頭の画像 → アバターの優先順位 |
+| medias | 投稿の全画像（動画は含まない） |
+| player | **常に null**。Misskey 側に「ポストを展開する」機能があり、iframe player を返すと表示が二重化するため |
 | sitename | 固定値 `'X'` |
-| sensitive | `j.possibly_sensitive ?? false` |
+| sensitive | `possibly_sensitive`。X 本体の経路では判定できないため `false` を返し、代わりに **投稿の画像を出さない**（アバターのみ） |
+| エラー | 全経路が失敗したら X 本体のエラーを投げる（存在しない投稿は 404） |
 | 固定値 | `icon: 'https://abs.twimg.com/favicons/twitter.3.ico'` |
-| ヘルパ export | `buildSummary(id, json): Summary \| null`、`calcToken(idStr): string` |
+| ヘルパ export | `parseFx(id, json)` / `parseVx(id, json)`: `Post \| null`、`parseXPage(id, $): Summary \| null`、`buildSummary(post): Summary` |
 
 ### dlsite
 
