@@ -21,13 +21,13 @@ X の投稿プレビューが取れなくなった。取得元の `cdn.syndicati
 
 ### 方針からの変更
 
-最初は FxTwitter → vxTwitter → X 本体の順に試す方式で実装した (191fe4c)。X 本体ではセンシティブ判定ができないと考えたためだが、実際にセンシティブな投稿を調べると判定できた。第三者に投稿 ID とサーバの IP を渡さずに済み、実装も小さくなるので、X 本体だけにした。
+最初は FxTwitter → vxTwitter → X 本体の順に試す方式で実装した ([t1nyb0x/riin-summaly#2](https://github.com/t1nyb0x/riin-summaly/pull/2))。X 本体ではセンシティブ判定ができないと考えたためだが、実際にセンシティブな投稿を調べると判定できた。第三者に投稿 ID とサーバの IP を渡さずに済み、実装も小さくなるので、X 本体だけにした。
 
 ## 変わること
 
 - `medias[]` を返さない。複数画像の投稿は、X が合成した 1 枚が `thumbnail` になる
 - `title` が `<表示名> on X` から X の `og:title` になる (`lang` に応じた表記)
-- X がこの UA への応答をやめると取れなくなる。その場合は FxTwitter / vxTwitter が候補になる (実装は 191fe4c を参照)
+- X がこの UA への応答をやめると取れなくなる。その場合は FxTwitter / vxTwitter が候補になる (実装は上記の PR を参照)
 
 ## ステップ
 
